@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DPD 2026 - Executive Smart Dashboard v9.7</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --sidebar-bg: #0f172a; --main-bg: #f1f5f9; --accent: #3b82f6; --success: #2ecc71; --danger: #e74c3c; --purple: #8b5cf6; }
+        body { background-color: var(--main-bg); font-family: 'Inter', sans-serif; margin: 0; transition: 0.3s; }
+        
+        .sidebar { width: 260px; background: var(--sidebar-bg); height: 100vh; position: fixed; color: white; padding: 20px 0; overflow-y: auto; z-index: 1100; transition: 0.3s; }
+        .sidebar-brand { padding: 0 25px 20px; border-bottom: 1px solid #1e293b; margin-bottom: 20px; text-align: center; }
+        .state-item { padding: 12px 25px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; color: #94a3b8; border-left: 4px solid transparent; font-size: 0.85rem; }
+        .state-item:hover { background: rgba(255,255,255,0.05); color: white; }
+        .state-item.active { background: rgba(59, 130, 246, 0.1); color: var(--accent); border-left-color: var(--accent); }
+        
+        .main-content { margin-left: 260px; padding: 30px; min-height: 100vh; transition: 0.3s; display: flex; flex-direction: column; }
+        .mobile-header { display: none; background: var(--sidebar-bg); color: white; padding: 15px; position: sticky; top: 0; z-index: 1200; justify-content: space-between; align-items: center; }
+
+        @media (max-width: 992px) { .sidebar { left: -260px; } .sidebar.active { left: 0; } .main-content { margin-left: 0; padding: 15px; } .mobile-header { display: flex; } }
+
+        .glass-card { background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); padding: 20px; border: 1px solid #fff; margin-bottom: 20px; min-height: 135px; display: flex; flex-direction: column; justify-content: center; }
+        .val-large { font-size: 1.5rem; font-weight: 800; color: #1e293b; }
+        .label-small { color: #64748b; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+        
+        .t-light { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-left: 8px; vertical-align: middle; border: 1px solid rgba(0,0,0,0.1); }
+        .bg-red { background: var(--danger); } .bg-green { background: var(--success); } .bg-yellow { background: #f1c40f; }
+        .progress-multi { height: 18px; border-radius: 10px; background: #e2e8f0; display: flex; overflow: hidden; border: 1px solid #ddd; position: relative; }
+        .summary-pill-lg { background: white; border-radius: 12px; padding: 10px 18px; font-size: 0.9rem; font-weight: 700; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; margin: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .indicator-card { background: #f8fafc; border-radius: 10px; padding: 15px; margin-top: 15px; border: 1px solid #e2e8f0; height: 100%; }
+
+        /* National Page Specific Styles */
+        .slider-compact { height: 8px; border-radius: 10px; background: #e2e8f0; display: flex; overflow: hidden; border: 1px solid #ddd; margin-bottom: 2px; }
+        .chart-card { justify-content: flex-start !important; padding-top: 20px !important; }
+        .chart-row { margin-bottom: 14px; width: 100%; }
+        .chart-label { font-size: 0.85rem; font-weight: 800; color: #334155; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .chart-label i { font-size: 1.1rem; margin-right: 12px; width: 22px; text-align: center; }
+        .chart-bar-bg { height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
+        .chart-bar-fill { height: 100%; transition: 0.8s ease-in-out; border-radius: 5px; }
+
+        /* Footer */
+        .dashboard-footer { margin-top: auto; padding: 30px 10px 10px; text-align: center; color: #64748b; border-top: 1px solid #e2e8f0; }
+        .footer-owner { font-size: 0.8rem; font-weight: 700; color: #1e293b; line-height: 1.6; margin-bottom: 15px; }
+        .footer-copyright { font-size: 0.7rem; background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 8px; border: 1px solid #fecaca; display: inline-block; max-width: 800px; line-height: 1.4; }
+
+        @media print { .sidebar, .mobile-header, #loader, .no-print { display: none !important; } .main-content { margin-left: 0 !important; } }
+    </style>
+</head>
+<body>
+
+<div id="loader" style="position:fixed; inset:0; background:#0f172a; z-index:3000; display:flex; justify-content:center; align-items:center; flex-direction:column; color:white;">
+    <div class="spinner-border text-primary mb-3"></div>
+    <p class="fw-bold">FINALIZING SYSTEM v9.7...</p>
+</div>
+
+<div class="mobile-header no-print">
+    <h5 class="mb-0 fw-bold">PORTAL DPD</h5>
+    <button class="btn btn-outline-light btn-sm" onclick="toggleSidebar()"><i class="fas fa-bars"></i> Menu</button>
+</div>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <h4 class="fw-bold mb-0">PORTAL DPD</h4>
+        <small style="color:#64748b">Executive Smart v9.7</small>
+    </div>
+    <div id="stateList"></div>
+</div>
+
+<div class="main-content">
+    <div id="summaryView">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold text-dark mb-0"><i class="fas fa-globe-asia text-primary me-2"></i>Rumusan Kebangsaan 2026</h3>
+            <button class="btn btn-primary shadow-sm no-print" onclick="window.print()"><i class="fas fa-print me-2"></i>Cetak PDF</button>
+        </div>
+        <div class="row g-3 text-center mb-4">
+            <div class="col-6 col-md-2"><div class="glass-card"><div class="label-small">Sekolah</div><div id="gs-schools" class="val-large">0</div></div></div>
+            <div class="col-6 col-md-2"><div class="glass-card"><div class="label-small">Murid</div><div id="gs-murid" class="val-large">0</div></div></div>
+            <div class="col-6 col-md-2"><div class="glass-card"><div class="label-small">Smartboard</div><div id="gs-smart" class="val-large">0</div></div></div>
+            <div class="col-6 col-md-2"><div class="glass-card"><div class="label-small">Tablet</div><div id="gs-tablet" class="val-large">0</div></div></div>
+            <div class="col-12 col-md-4">
+                <div class="glass-card">
+                    <div class="label-small">Peruntukan OS42000</div>
+                    <div class="val-large">RM 340,000</div>
+                    <div class="progress mt-2" style="height: 10px; border-radius: 10px; background: #e2e8f0;"><div id="gs-os-bar" class="progress-bar bg-success" style="width: 34%"></div></div>
+                    <div class="fw-bold text-muted mt-1" style="font-size: 11px;">Belanja: <span id="gs-os-perc" class="text-success">34%</span> (<span id="gs-os-actual" class="text-primary">RM 116,610</span>)</div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-9">
+                <div class="glass-card" style="min-height: auto;">
+                    <h6 class="fw-bold mb-3 text-primary">Prestasi Program & Kewangan Negeri</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-center small">
+                            <thead class="table-light">
+                                <tr><th class="text-start">Negeri</th><th>Sekolah</th><th>Bilangan Murid</th><th>Smartboard</th><th>Tablet</th><th>Program</th><th style="min-width: 150px;">Status OS42000</th></tr>
+                            </thead>
+                            <tbody id="gs-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="glass-card h-100 chart-card" style="display: block;">
+                    <h6 class="fw-bold mb-4 text-purple" style="font-size: 0.85rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">Rumusan Program Pemerkasaan Digital-AI Murid</h6>
+                    <div id="nationalProgramChart" class="chart-section"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboardData" style="display:none;">
+        <div class="d-flex justify-content-between mb-3 no-print">
+            <button class="btn btn-sm btn-light border" onclick="location.reload()">Kembali</button>
+            <button class="btn btn-sm btn-primary shadow-sm" onclick="window.print()"><i class="fas fa-print me-1"></i> Cetak Laporan</button>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="glass-card h-100" style="min-height: 100px;"><div><div class="label-small">Negeri</div><h4 id="stateTitle" class="mb-0 fw-bold text-primary">-</h4><span id="stateStatus" class="badge mt-1"></span></div></div></div>
+            <div class="col-md-3"><div class="glass-card h-100" style="min-height: 100px;"><div class="label-small">Bil. Sekolah</div><div id="stateSchoolCount" class="val-large">0</div></div></div>
+            <div class="col-md-3"><div class="glass-card h-100" style="min-height: 100px;"><div class="label-small">Tarikh</div><div id="stateTarikh" class="val-large">-</div></div></div>
+            <div class="col-md-3"><div class="glass-card h-100" style="min-height: 100px;"><div class="label-small">Jumlah Murid</div><div id="stateMuridTotal" class="val-large">0</div></div></div>
+        </div>
+        <div class="glass-card" style="min-height: auto;">
+            <h6 class="fw-bold mb-3">Laporan Asas Digital Sekolah</h6>
+            <div class="table-responsive"><table class="table table-sm text-center border"><thead class="table-light"><tr><th class="text-start">Sekolah</th><th>Murid</th><th>Nisbah</th><th>DELIMa (M)</th><th>DELIMa (G)</th><th>Tablet</th><th>Smartboard</th></tr></thead><tbody id="stateTableBody"></tbody></table></div>
+            <div class="row g-3 mt-1">
+                <div class="col-md-6"><div class="indicator-card p-3"><div class="label-small mb-2">Petunjuk Nisbah</div><div class="small"><span class="t-light bg-green"></span> ≤ 1:5 | <span class="t-light bg-yellow"></span> 1:6-10 | <span class="t-light bg-red"></span> > 1:10</div></div></div>
+                <div class="col-md-6"><div class="indicator-card p-3"><div class="label-small mb-2">Petunjuk DELIMa (M)</div><div class="small"><span class="t-light bg-green"></span> ≥ 75% | <span class="t-light bg-yellow"></span> 60-74% | <span class="t-light bg-red"></span> ≤ 59%</div></div></div>
+            </div>
+        </div>
+        <h4 class="fw-bold text-dark mt-4 mb-3">Laporan Program Pemerkasaan Kemahiran Digital-AI Murid</h4>
+        <div class="glass-card mb-3 shadow-sm" style="min-height: auto;"><div class="row align-items-center"><div class="col-md-3 text-center border-end py-2"><div class="label-small">Bajet</div><div id="aiStateBudget" class="val-large text-primary">RM 0</div><div class="label-small mt-2">Belanja</div><div id="aiStateSpent" class="val-large text-success">RM 0</div></div><div class="col-md-9 px-4 py-2"><div class="label-small mb-2">Rumusan Program</div><div id="aiCategorySummary"></div><div id="aiStatusSummary" class="mt-2"></div></div></div></div>
+        <div class="glass-card" style="min-height: auto;"><div class="table-responsive"><table class="table table-sm text-center border"><thead class="table-dark"><tr><th>Sekolah</th><th style="min-width:220px">Status Perbelanjaan OS42000</th><th>Penurunan OS42000</th><th>Bil. Program</th><th>Murid (Baris)</th><th>Status</th></tr></thead><tbody id="aiTableBody"></tbody></table></div></div>
+    </div>
+
+    <div class="dashboard-footer">
+        <div class="footer-owner">Urus Setia Program Sokongan Profesional DPD<br>Unit Dasar Pendidikan Digital<br>Sektor Dasar, Perancangan dan Penyelidikan<br>Bahagian Sumber dan Teknologi Pendidikan<br>Kementerian Pendidikan<br>Putrajaya</div>
+        <div class="footer-copyright"><b>HAK CIPTA TERPELIHARA.</b><br>Data-data ini tidak boleh dimuat turun, dikongsikan atau dibuat ulasan berkenaan data-data ini di mana-mana platform tanpa kebenaran pemilik.</div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwTCcJf0DYgPKIFKTvg8SUBmpQ8MvY0xicpordZNEK0FgyNa8g1-JrkWlECHfjR-5_h/exec"; 
+    let cache = {};
+
+    function formatDateMY(iso) {
+        if (!iso || iso === "-") return "-";
+        try {
+            let dateStr = iso.includes('T') ? iso.split('T')[0] : iso;
+            const parts = dateStr.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+        } catch(e) { return iso; }
+    }
+
+    function parseNum(val) {
+        if (!val) return 0;
+        return parseFloat(val.toString().replace(/[RM,\s]/g, '')) || 0;
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+
+    async function init() {
+        try {
+            const res = await fetch(API_URL);
+            cache = await res.json();
+            const master = cache["MASTER"].filter(d => d.negeri && d.negeri.trim() !== "");
+            const states = [...new Set(master.map(d => d.negeri.toUpperCase().trim()))].sort();
+            const list = document.getElementById('stateList');
+            states.forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'state-item';
+                div.innerHTML = `<i class="fas fa-map-marker-alt me-3 small"></i> ${s}`;
+                div.onclick = () => { updateUI(s, div); if(window.innerWidth < 992) toggleSidebar(); };
+                list.appendChild(div);
+            });
+            renderGlobal(master, states);
+            document.getElementById('loader').style.display = 'none';
+        } catch (e) { document.getElementById('loader').innerHTML = "Ralat URL! Sila semak API URL."; }
+    }
+
+    function renderGlobal(data, states) {
+        let ts=data.length, tsb=0, tt=0, tm=0, group={};
+        let catStats = { 
+            "Literasi AI": { count: 0, icon: "fas fa-robot", color: "#8b5cf6" }, 
+            "Kemahiran Digital": { count: 0, icon: "fas fa-laptop-code", color: "#3b82f6" }, 
+            "Robotik": { count: 0, icon: "fas fa-microchip", color: "#e67e22" }, 
+            "STEM": { count: 0, icon: "fas fa-flask", color: "#e74c3c" }, 
+            "DELIMA": { count: 0, icon: "fas fa-graduation-cap", color: "#2ecc71" } 
+        };
+
+        states.forEach(s => {
+            const stateKey = s === "JOHOR" ? "JOHORE" : s;
+            const aiData = cache[stateKey] || [];
+            let st_Prog = 0, st_Belanja = 0, st_Baki = 0;
+            aiData.forEach(r => {
+                for(let key in r) { if(key.toLowerCase().includes("nama program") && r[key]) {
+                    st_Prog++;
+                    let cat = (r["kategori program"] || "").toUpperCase();
+                    if(cat.includes("AI")) catStats["Literasi AI"].count++;
+                    else if(cat.includes("DIGITAL")) catStats["Kemahiran Digital"].count++;
+                    else if(cat.includes("ROBOT")) catStats["Robotik"].count++;
+                    else if(cat.includes("STEM")) catStats["STEM"].count++;
+                    else if(cat.includes("DELIMA")) catStats["DELIMA"].count++;
+                }}
+                st_Belanja += parseNum(r["jumlah perbelanjaan yang selesai"]);
+                st_Baki += parseNum(r["baki perbelanjaan"]);
+            });
+            group[s] = { s:0, m:0, sb:0, t:0, prog: st_Prog, belanja: st_Belanja, baki: st_Baki };
+        });
+
+        data.forEach(r => {
+            let n = r.negeri.toUpperCase().trim();
+            if(group[n]) { 
+                group[n].s++; group[n].m += parseInt(r["bilangan murid"]) || 0;
+                group[n].sb += parseInt(r["sumbangan program smartboard (ygtho)"]) || 0;
+                group[n].t += parseInt(r["bilangan tablet"]) || 0;
+                tsb += parseInt(r["sumbangan program smartboard (ygtho)"]) || 0;
+                tt += parseInt(r["bilangan tablet"]) || 0;
+                tm += parseInt(r["bilangan murid"]) || 0;
+            }
+        });
+
+        document.getElementById('gs-schools').innerText = ts;
+        document.getElementById('gs-murid').innerText = tm.toLocaleString();
+        document.getElementById('gs-smart').innerText = tsb;
+        document.getElementById('gs-tablet').innerText = tt;
+        
+        const totalNationalBudget = 340000, totalNationalSpent = 116610;
+        let osPerc = Math.round((totalNationalSpent / totalNationalBudget) * 100);
+        document.getElementById('gs-os-bar').style.width = osPerc + "%";
+        document.getElementById('gs-os-perc').innerText = osPerc + "%";
+        document.getElementById('gs-os-actual').innerText = "RM " + totalNationalSpent.toLocaleString();
+
+        let rows = "";
+        states.forEach(s => {
+            let d = group[s], p = Math.round((d.belanja / (d.belanja + d.baki || 1)) * 100) || 0;
+            rows += `<tr><td class="text-start fw-bold">${s}</td><td>${d.s}</td><td>${d.m.toLocaleString()}</td><td>${d.sb}</td><td>${d.t}</td><td class="fw-bold text-purple">${d.prog}</td><td><div class="slider-compact"><div class="progress-bar bg-success" style="width: ${p}%"></div><div class="progress-bar bg-danger" style="width: ${100-p}%"></div></div><div style="font-size: 8px;" class="fw-bold text-muted">${p}% | Baki: RM${d.baki.toLocaleString()}</div></td></tr>`;
+        });
+        document.getElementById('gs-table-body').innerHTML = rows;
+
+        let chartHtml = "";
+        let maxVal = Math.max(...Object.values(catStats).map(o => o.count)) || 1;
+        for(let cat in catStats) {
+            let item = catStats[cat], w = (item.count / maxVal) * 100;
+            chartHtml += `<div class="chart-row"><div class="chart-label"><span><i class="${item.icon}" style="color:${item.color}"></i> ${cat}</span><span>${item.count}</span></div><div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${w}%; background:${item.color}"></div></div></div>`;
+        }
+        document.getElementById('nationalProgramChart').innerHTML = chartHtml;
+    }
+
+    function updateUI(negeri, el) {
+        document.querySelectorAll('.state-item').forEach(i => i.classList.remove('active'));
+        if(el) el.classList.add('active');
+        document.getElementById('summaryView').style.display = 'none';
+        document.getElementById('dashboardData').style.display = 'block';
+        document.getElementById('stateTitle').innerText = negeri;
+
+        const master = cache["MASTER"].filter(d => d.negeri.toUpperCase().trim() === negeri.toUpperCase().trim());
+        document.getElementById('stateSchoolCount').innerText = master.length;
+        document.getElementById('stateMuridTotal').innerText = master.reduce((sum, r) => sum + (parseInt(r["bilangan murid"])||0), 0).toLocaleString();
+        document.getElementById('stateTarikh').innerText = formatDateMY(master[0]["tarikh"] || master[0]["tarikh "] || "-");
+
+        const stStr = (master[0]["status penyerahan"] || "PROSES").toUpperCase();
+        document.getElementById('stateStatus').innerText = stStr;
+        document.getElementById('stateStatus').className = `badge ${stStr === "SELESAI" ? "bg-success" : "bg-warning text-dark"}`;
+
+        let mRows = "";
+        master.forEach(r => {
+            let m=parseInt(r["bilangan murid"])||0, p=parseInt(r["bilangan peranti sedia ada"])||1, nV=Math.round(m/p);
+            let nC=nV<=5?"bg-green":(nV<=10?"bg-yellow":"bg-red");
+            let dm=parseFloat(r["login delima aktif (murid)"])||0; if(dm<=1) dm*=100;
+            mRows += `<tr><td class="text-start fw-bold">${r["nama sekolah"]}</td><td>${m}</td><td>1:${nV} <span class="t-light ${nC}"></span></td><td>${Math.round(dm)}% <span class="t-light ${dm>=75?'bg-green':(dm>=60?'bg-yellow':'bg-red')}"></span></td><td>${Math.round(parseFloat(r["login delima aktif (guru)"])*100 || 0)}%</td><td>${r["bilangan tablet"]}</td><td>${r["sumbangan program smartboard (ygtho)"]}</td></tr>`;
+        });
+        document.getElementById('stateTableBody').innerHTML = mRows;
+
+        const stateKey = negeri.toUpperCase().includes("JOHOR") ? "JOHORE" : negeri.toUpperCase().trim();
+        const aiData = cache[stateKey] || [];
+        let totalSpent = 0, aiRows = "", done=0, proc=0, catMap={};
+        aiData.forEach(r => {
+            let pc = 0, rowStud = 0, mBase = parseNum(r["bilangan murid terlibat"]);
+            for(let key in r) { if(key.toLowerCase().includes("nama program") && r[key]) { pc++; rowStud += mBase; } }
+            let cat = r["kategori program"] || "Am"; catMap[cat] = (catMap[cat] || 0) + pc;
+            let stP = (r["status (selesai / dalam proses)"] || "").toUpperCase();
+            if(stP.includes("SELESAI")) done+=pc; else proc+=pc;
+            let blj=parseNum(r["jumlah perbelanjaan yang selesai"]), bak=parseNum(r["baki perbelanjaan"]), tot=blj+bak||10000, p=Math.round((blj/tot)*100);
+            totalSpent+=blj;
+            let isTurun = false;
+            let values = Object.values(r).map(v => (v || "").toString().toUpperCase());
+            if(values.includes("SUDAH") || (r["raw_status_m"] && r["raw_status_m"].includes("SUDAH"))) isTurun = true;
+            aiRows += `<tr><td>${r["nama sekolah"]}</td><td><div class="d-flex justify-content-between x-small mb-1 fw-bold"><span class="text-success">Belanja: RM${blj.toLocaleString()}</span><span class="text-danger">Baki: RM${bak.toLocaleString()}</span></div><div class="progress-multi"><div class="progress-bar bg-success" style="width:${p}%"></div><div class="progress-bar bg-danger" style="width:${100-p}%"></div></div></td><td><span class="badge ${isTurun?'bg-success':'bg-danger'}">${isTurun?'SUDAH':'BELUM'}</span></td><td>${pc}</td><td>${rowStud}</td><td><span class="badge ${stP.includes('SELESAI')?'bg-success':'bg-warning'}">${stP}</span></td></tr>`;
+        });
+        document.getElementById('aiTableBody').innerHTML = aiRows;
+        document.getElementById('aiStateBudget').innerText = "RM " + (aiData.length * 10000).toLocaleString();
+        document.getElementById('aiStateSpent').innerText = "RM " + totalSpent.toLocaleString();
+        let catHtml = ""; for(let c in catMap) catHtml += `<div class="summary-pill-lg shadow-sm"><i class="fas fa-star text-warning"></i> ${c}: ${catMap[c]}</div>`;
+        document.getElementById('aiCategorySummary').innerHTML = catHtml;
+        document.getElementById('aiStatusSummary').innerHTML = `<div class="summary-pill-lg bg-success text-white border-0">Selesai: ${done}</div><div class="summary-pill-lg bg-warning text-dark border-0">Proses: ${proc}</div>`;
+    }
+    init();
+</script>
+</body>
+</html>
